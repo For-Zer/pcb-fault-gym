@@ -18,9 +18,62 @@
 ## 路线图
 
 - [x] 接入 `eda-core` 共享底座（CLI 封装、网表比对与图同构引擎、多模型适配层）
-- [ ] MVP：以 555 呼吸灯板为底板，完成 3 类典型故障注入 + 3 种答卷自动判卷演示
+- [x] MVP：以 555 呼吸灯板为底板，完成 3 类典型故障注入 + 4 种答卷自动判卷演示
 - [ ] 扩充至 ≥ 12 类故障库 + 一人一卷防抄扰动器 + 自动重开/ERC/DRC 健壮性校验
 - [ ] 多模型虚拟考生标定实验与 ≥ 3 个可运行完整验收样例
+
+## MVP 实测结果（真实 555 呼吸灯板 + lceda-pro 4.1.126）
+
+| 项目 | 结果 |
+| :--- | :--- |
+| 底板 | `呼吸灯板-555.eprj3` 只读副本（26 器件 / 22 网络 / 72 连通引脚），原始工程 **18 个文件 SHA-256 全部未变** |
+| 故障注入 | 3 类全部注入成功，`waitForPersistReady` + `waitForAllDocsConsistent` 双屏障均落定 |
+| 重开健壮性 | 关闭会话后从磁盘重新打开：`state=ready`，26 器件，重开网表与注入态 **F1 = 1.0**（0 缺失 / 0 多余连接） |
+| 只多出预期故障 | 重开工程与本题健康基线相比，增量与计划故障逐项一致（缺失/多余连接 + 阻值变化集合完全相等） |
+| **ERC 隐蔽率** | **3/3 = 100%**，逐故障前后 ERC 违规多重集（severity:rule 计数）完全一致，未新增任何条目 |
+| 判卷准确率 | **4/4 = 100%**（全修 100 / 等价修法 100 / 半修 60 / 修错+新 Bug 0 并点名 10 处新缺陷） |
+
+### 三类故障与定量证明
+
+| 故障 | 注入手段 | 网表证明 | 定量影响 | ERC |
+| :--- | :--- | :--- | :--- | :--- |
+| `PFG-R-VALUE` 定时电阻篡改 | 用**真实器件替换** R2（100 kΩ → 220 kΩ，立创 0402WGF2203TCE） | 仅 1 处 value diff，连通性不变 | THR 结点 RC（跨 C1 1 µF）由 100 ms → 220 ms；呼吸周期 ×2.20、频率 ×0.45（−54.5%） | 静默 |
+| `PFG-POLARITY` 极性反接 | D2 旋转 180° | D2.1/D2.2 在 `SYS` 与 `LEDN` 间互换（7+7 引脚对） | 正向电流 (5−2)/1 kΩ = 3.00 mA → 反偏 ≈ 0 mA | 静默 |
+| `PFG-OPEN-NODE` 关键结点隐蔽断线 | 把 THR 的 2 条线组改名为 `THR_SPLIT` | 缺失 **6** 引脚对，无引脚悬空 | 555 TRIG/THRES 与定时电容失联，振荡停摆 | 静默 |
+
+> **隐蔽性定义严格**：本项目判定的“查不出来”指**不新增任何 ERC 条目**，而非仅“无 error”。
+> 这一点是实测出来的：若只改 `Value` 文本而不换器件，编辑器 ERC 会报 `ATTRMATCHCODE`（符号库值
+> 与属性不一致），因此故障 1 的实现是**真实器件替换**（`sch_SourcePrimitiveComponent.replace`），
+> 换完 ERC 多重集与健康板完全一致。
+
+## 快速开始
+
+```powershell
+# 列出故障库
+python -m pcb_fault_gym faults
+
+# 生成一份考题工程 + 标准答案（自动复制底板，原始工程只读）
+python -m pcb_fault_gym inject --paper my-paper-001 --seed 7
+#   → C:/Users/Admin/Documents/LCEDA-Pro/projects/pcb-fault-gym-work/my-paper-001/
+#   → answer_key.json（标准答案 + 干扰记录 + 验证证据）、build_report.json
+
+# 判卷：接受 .eprj3 工程/目录，或导出的网表 JSON
+python -m pcb_fault_gym grade --answer-key output/answer_key.json --submission <学生提交工程>
+
+# 一键跑完 MVP：注入 3 故障 + 4 份答卷批改 + 落盘报告
+python -m pcb_fault_gym demo --out output/demo
+#   → output/demo/demo_report.json、answer_key.json、sheets/<答卷>/grade_report.json
+```
+
+### 答案与判卷语义
+
+- `answer_key.json` 同时给出**标准答案网表**、每个故障的**可执行修复配方**（声明式 op 列表）、
+  逐故障期望引脚–网络关系、以及阻值容差带（默认 ±10%）。
+- 判卷按**故障维度**独立评分：连通性（引脚是否落回同一导体，**忽略网络名**）+ 参数（是否落在容差带内），
+  两者都过才给分，因此“改了阻值但没接通”“接通了但阻值错”都能被精确区分。
+- **等价修法**：换用容差带内的其他真实器件、把整条网络改名、用网络标签连通、互换引脚网络接线，
+  均可拿满分；`equivalent_repair` 标记会记录哪些满分是通过等价路径达到的。
+- **新缺陷**：先扣除标准答案已解释的差异，剩余差异按项扣分并在报告中点名具体引脚/器件。
 
 ## 共享底座接入
 
@@ -40,6 +93,16 @@
 cd e:\geminiworker\eda-core; python -m pip install -e ".[dev]"
 cd e:\geminiworker\pcb-fault-gym; python -m pip install -e ".[dev]"
 ```
+
+## 测试
+
+```powershell
+python -m pytest                    # 全部（含真实编辑器端到端，约 10 分钟）
+python -m pytest -m "not integration"   # 仅离线单元测试
+```
+
+`tests/data/` 存的是从真实 `呼吸灯板-555` 工程导出并提交的网表夹具，因此离线单元测试不需要编辑器，
+也不会碰用户工程。
 
 ## 开源协议
 
