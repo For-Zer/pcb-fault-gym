@@ -17,10 +17,29 @@
 
 ## 路线图
 
-- [ ] 接入 `eda-core` 共享底座（CLI 封装、网表比对与图同构引擎、多模型适配层）
+- [x] 接入 `eda-core` 共享底座（CLI 封装、网表比对与图同构引擎、多模型适配层）
 - [ ] MVP：以 555 呼吸灯板为底板，完成 3 类典型故障注入 + 3 种答卷自动判卷演示
 - [ ] 扩充至 ≥ 12 类故障库 + 一人一卷防抄扰动器 + 自动重开/ERC/DRC 健壮性校验
 - [ ] 多模型虚拟考生标定实验与 ≥ 3 个可运行完整验收样例
+
+## 共享底座接入
+
+本项目复用 `eda-core`（本地同级目录 `../eda-core`）的以下能力，开发期为可编辑依赖：
+
+| 用途 | 来源 |
+| :--- | :--- |
+| `.eprj3` 无头打开、网表导出（判卷真值） | `eda_core.netlist.export_netlist_from_project` |
+| 标准化网表模型与引脚–网络对 **F1** | `eda_core.netlist.NetlistGraph` / `compare_pin_net_pairs` |
+| **等价修法判对**（网络标签改写、等效阻值组合） | `eda_core.netlist.is_topologically_equivalent` + `component_diffs` |
+| Source API 写入与落盘屏障、会话销毁 | `eda_core.cli.EdaCliClient` |
+| 虚拟考生难度标定 | `eda_core.eval.BenchmarkRunner` |
+
+安装：
+
+```powershell
+cd e:\geminiworker\eda-core; python -m pip install -e ".[dev]"
+cd e:\geminiworker\pcb-fault-gym; python -m pip install -e ".[dev]"
+```
 
 ## 开源协议
 

@@ -9,10 +9,22 @@ description = "Hardware debugging gym for JLCEDA Pro (.eprj3): stealth fault inj
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
-dependencies = []
+dependencies = [
+    "eda-core",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "integration: end-to-end tests that drive the real JLCEDA Pro CLI or real project files",
+]
+
+[tool.uv.sources]
+eda-core = { path = "../eda-core", editable = true }
