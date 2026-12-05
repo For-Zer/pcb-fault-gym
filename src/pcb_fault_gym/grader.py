@@ -535,15 +535,23 @@ def _parse_value(kind: str, text: Any) -> float | None:
 
 
 def _is_equivalent(
-    submission: NetlistGraph, standard: Mapping[str, Any], healthy: NetlistGraph
+    submission: NetlistGraph,
+    standard: Mapping[str, Any],
+    answer: Mapping[str, Any],
 ) -> bool:
     """Did the student reach the right circuit by a route other than the literal recipe?
 
     Two shapes count as equivalent and both are explicitly exercised by the test suite:
 
     * **equivalent part** — the value text differs from the nominal text but stays in band;
-    * **equivalent wiring** — the pins are grouped correctly, but at least one net name differs
-      from the healthy one (renamed node, net-label bridge, swapped pin-net assignment).
+    * **equivalent wiring** — the pins this fault must rejoin are grouped correctly, but under a
+      net name that differs from the healthy one (renamed node, net-label bridge, swapped
+      pin-net assignment).
+
+    The wiring comparison is scoped to the components *this fault's own ops* touch.  Scoping it
+    any wider produces false positives: a value fault records the timer's pins because that is
+    how its effect is observed, but it does not own their wiring, so a paper whose timer node is
+    still split would otherwise be reported as an "equivalent repair" of the value fault.
     """
     for designator, rule in (standard.get("value_tolerance") or {}).items():
         if not isinstance(rule, Mapping):
@@ -554,10 +562,7 @@ def _is_equivalent(
         nominal_text = rule.get("nominal_text")
         if nominal_text and component.value != nominal_text:
             return True
-    # Wiring equivalence is scoped to the pins *this* fault is responsible for.  A fault that
-    # shares a net with another repaired fault must not be flagged merely because that other
-    # fault's repair relabelled the shared node.
-    for pin_text, expected_net in _fault_scope(standard).items():
+    for pin_text, expected_net in _fault_scope(answer, standard).items():
         pin = PinRef.parse(str(pin_text))
         actual = submission.net_of(pin)
         if actual and actual != expected_net:
@@ -565,9 +570,27 @@ def _is_equivalent(
     return False
 
 
-def _fault_scope(standard: Mapping[str, Any]) -> dict[str, str]:
-    """Pins whose conductor this fault governs (from its recorded expected pin map)."""
-    return {str(pin): str(net) for pin, net in (standard.get("expected_pin_nets") or {}).items()}
+def _fault_scope(
+    answer: Mapping[str, Any], standard: Mapping[str, Any]
+) -> dict[str, str]:
+    """Pins whose conductor this fault owns, narrowed to the components its ops touch."""
+    fault = _fault_evidence_for(answer, str(standard.get("fault_id"))) or {}
+    owned: set[str] = set()
+    for op in fault.get("ops", []):
+        designator = op.get("designator")
+        if designator:
+            owned.add(str(designator).upper())
+    expected = {
+        str(pin): str(net) for pin, net in (standard.get("expected_pin_nets") or {}).items()
+    }
+    if not owned:
+        return expected
+    scoped = {
+        pin: net
+        for pin, net in expected.items()
+        if pin.partition(".")[0].upper() in owned
+    }
+    return scoped or expected
 
 
 # ---------------------------------------------------------------------------
@@ -721,7 +744,6 @@ def grade_submission(
 
 
 def _grade_graph(submission: NetlistGraph, answer: Mapping[str, Any]) -> GradeReport:
-    healthy = _healthy_graph(answer)
     structure_ok = _structure_ok(submission, answer)
     max_score = float(answer.get("total_weight") or 0.0)
     if max_score <= 0:
@@ -734,7 +756,7 @@ def _grade_graph(submission: NetlistGraph, answer: Mapping[str, Any]) -> GradeRe
         parameters_ok, value_unresolved, value_checks = _check_parameters(submission, standard)
         unresolved_all = [*unresolved, *value_unresolved]
         both_ok = connectivity_ok and parameters_ok
-        equivalent = bool(both_ok) and _is_equivalent(submission, standard, healthy)
+        equivalent = bool(both_ok) and _is_equivalent(submission, standard, answer)
 
         if not structure_ok:
             status = STATUS_STRUCTURE_BROKEN

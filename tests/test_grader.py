@@ -221,6 +221,29 @@ def test_polarity_repair_by_swapping_pin_nets_earns_full_credit(faulted, answer_
     assert report.score == pytest.approx(100.0)
 
 
+def test_a_half_repaired_paper_does_not_mislabel_a_fixed_fault_as_equivalent(
+    faulted, answer_key_payload
+):
+    """Regression: a fixed value fault sharing a net with an unfixed one.
+
+    The value fault records the timer's pins because that is how its effect is observed, but it
+    does not own their wiring.  When the open-node fault is still broken, the shared node is
+    split — and the value fault must nevertheless be reported as a plain fix, not as an
+    "equivalent repair".
+    """
+    half = _repair_polarity_by_rotation(
+        _repair_value(faulted, answer_key_payload), answer_key_payload
+    )
+    report = _grade(half, answer_key_payload)
+    value = _verdict(report, VALUE_FAULT)
+    assert value.status == STATUS_FIXED
+    assert value.equivalent_repair is False, (
+        "a value repair must not be called equivalent just because another fault still splits "
+        "a node that both share"
+    )
+    assert report.metadata["equivalent_repair_fault_ids"] == []
+
+
 def test_equivalent_net_relabelling_earns_full_credit(faulted, answer_key_payload):
     """Renaming a node is a valid repair as long as the pins stay together."""
     healed = _full_repair(faulted, answer_key_payload)
