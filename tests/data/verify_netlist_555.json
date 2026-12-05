@@ -1,0 +1,733 @@
+{
+  "eprj3": "C:/Users/Admin/Documents/LCEDA-Pro/projects/呼吸灯板-555/呼吸灯板-555.eprj3",
+  "cli_version": "4.1.126.e878aa07",
+  "components": 26,
+  "nets": 22,
+  "connected_pins": 72,
+  "isolated_pins": 15,
+  "net_sizes": {
+    "1": 1,
+    "2": 11,
+    "3": 5,
+    "5": 2,
+    "7": 1,
+    "8": 1,
+    "9": 1
+  },
+  "pages": [
+    {
+      "source": "jlceda-netlist",
+      "version": "2.0.0",
+      "projectId": "7c8983df43fd5dea7ceb286a5f5bb6cbfe3144734551c85449c30083428bef7c",
+      "designRule": true,
+      "page": "P1(c505d931fce79c71)"
+    },
+    {
+      "source": "jlceda-netlist",
+      "version": "2.0.0",
+      "projectId": "7c8983df43fd5dea7ceb286a5f5bb6cbfe3144734551c85449c30083428bef7c",
+      "designRule": true,
+      "page": "P1(efd8a24692bfcfad)"
+    }
+  ],
+  "export": {
+    "pageCount": 2,
+    "treeReady": true,
+    "elapsedMs": 8158,
+    "attempts": [
+      {
+        "attempt": 1,
+        "ok": true,
+        "state": "ready",
+        "treeReady": true,
+        "pages": 2,
+        "elapsedMs": 8158
+      }
+    ],
+    "warnings": []
+  },
+  "self_comparison": {
+    "f1": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "matched_nets": 21,
+    "predicted_net_count": 22,
+    "truth_net_count": 22,
+    "comparable_net_count": 21,
+    "matched_connections": 131,
+    "predicted_connection_count": 131,
+    "truth_connection_count": 131,
+    "missing_connections": [],
+    "extra_connections": [],
+    "component_diffs": [],
+    "net_pairs": [
+      {
+        "predicted": "CC1",
+        "truth": "CC1",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "CC2",
+        "truth": "CC2",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "CS",
+        "truth": "CS",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "DIS",
+        "truth": "DIS",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "G1",
+        "truth": "G1",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "G2",
+        "truth": "G2",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "GND",
+        "truth": "GND",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "GNDP",
+        "truth": "GNDP",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "LEDN",
+        "truth": "LEDN",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "MID",
+        "truth": "MID",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "OC_N",
+        "truth": "OC_N",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "OD_N",
+        "truth": "OD_N",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "OUT",
+        "truth": "OUT",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "PROG",
+        "truth": "PROG",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "STAT",
+        "truth": "STAT",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "SYS",
+        "truth": "SYS",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "THR",
+        "truth": "THR",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "THR_C",
+        "truth": "THR_C",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "UVOUT",
+        "truth": "UVOUT",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "VBAT",
+        "truth": "VBAT",
+        "overlap": 1.0
+      },
+      {
+        "predicted": "VBUS",
+        "truth": "VBUS",
+        "overlap": 1.0
+      }
+    ],
+    "name_agnostic": true,
+    "metadata": {
+      "predicted_components": 26,
+      "truth_components": 26
+    }
+  },
+  "topologically_equivalent": true,
+  "netlist": {
+    "components": {
+      "C1": {
+        "designator": "C1",
+        "name": "CL05A105KA5NQNC",
+        "value": "1uF",
+        "lcsc_id": "C52923",
+        "footprint": "C0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "C2": {
+        "designator": "C2",
+        "name": "CL05B103KB5NNNC",
+        "value": "10nF",
+        "lcsc_id": "C15195",
+        "footprint": "C0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "C3": {
+        "designator": "C3",
+        "name": "CL10A105KB8NNNC",
+        "value": "1uF",
+        "lcsc_id": "C15849",
+        "footprint": "C0603",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "C4": {
+        "designator": "C4",
+        "name": "CL10A106KP8NNNC",
+        "value": "10uF",
+        "lcsc_id": "C19702",
+        "footprint": "C0603",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "C5": {
+        "designator": "C5",
+        "name": "CL05B104KO5NNNC",
+        "value": "100nF",
+        "lcsc_id": "C1525",
+        "footprint": "C0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "C6": {
+        "designator": "C6",
+        "name": "CL05B104KO5NNNC",
+        "value": "100nF",
+        "lcsc_id": "C1525",
+        "footprint": "C0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "CN1": {
+        "designator": "CN1",
+        "name": "XH2.54-2PIN-直针",
+        "value": "XH2.54-2PIN-直针",
+        "lcsc_id": "C9900011425",
+        "footprint": "CONN-TH_XH2.54-2P",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "D1": {
+        "designator": "D1",
+        "name": "SS34",
+        "value": "SS34",
+        "lcsc_id": "C9900023345",
+        "footprint": "SMA_L4.3-W2.6-LS5.0-RD",
+        "pins": {
+          "1": "K",
+          "2": "A"
+        }
+      },
+      "D2": {
+        "designator": "D2",
+        "name": "NCD0805R1",
+        "value": "片式发光二极管",
+        "lcsc_id": "C84256",
+        "footprint": "LED0805-RD",
+        "pins": {
+          "1": "-",
+          "2": "+"
+        }
+      },
+      "D3": {
+        "designator": "D3",
+        "name": "NCD0805R1",
+        "value": "片式发光二极管",
+        "lcsc_id": "C84256",
+        "footprint": "LED0805-RD",
+        "pins": {
+          "1": "-",
+          "2": "+"
+        }
+      },
+      "Q1": {
+        "designator": "Q1",
+        "name": "FS8205A",
+        "value": "耐压:20V 电流:9A",
+        "lcsc_id": "C2830320",
+        "footprint": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+        "pins": {
+          "1": "S1",
+          "2": "D1/D2",
+          "3": "S2",
+          "4": "G2",
+          "5": "D1/D2",
+          "6": "G1"
+        }
+      },
+      "R1": {
+        "designator": "R1",
+        "name": "0402WGF1001TCE",
+        "value": "1kΩ",
+        "lcsc_id": "C11702",
+        "footprint": "R0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "R10": {
+        "designator": "R10",
+        "name": "0402WGF1001TCE",
+        "value": "1kΩ",
+        "lcsc_id": "C11702",
+        "footprint": "R0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "R11": {
+        "designator": "R11",
+        "name": "0402WGF1001TCE",
+        "value": "1kΩ",
+        "lcsc_id": "C11702",
+        "footprint": "R0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "R2": {
+        "designator": "R2",
+        "name": "0402WGF1003TCE",
+        "value": "100kΩ",
+        "lcsc_id": "C25741",
+        "footprint": "R0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "R3": {
+        "designator": "R3",
+        "name": "0402WGF2202TCE",
+        "value": "22kΩ",
+        "lcsc_id": "C25768",
+        "footprint": "R0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "R4": {
+        "designator": "R4",
+        "name": "0402WGF1201TCE",
+        "value": "1.2kΩ",
+        "lcsc_id": "C25862",
+        "footprint": "R0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "R5": {
+        "designator": "R5",
+        "name": "0402WGF2401TCE",
+        "value": "2.4kΩ",
+        "lcsc_id": "C25882",
+        "footprint": "R0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "R6": {
+        "designator": "R6",
+        "name": "0402WGF5101TCE",
+        "value": "5.1kΩ",
+        "lcsc_id": "C25905",
+        "footprint": "R0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "R7": {
+        "designator": "R7",
+        "name": "0402WGF5101TCE",
+        "value": "5.1kΩ",
+        "lcsc_id": "C25905",
+        "footprint": "R0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "R8": {
+        "designator": "R8",
+        "name": "0402WGF1001TCE",
+        "value": "1kΩ",
+        "lcsc_id": "C11702",
+        "footprint": "R0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "R9": {
+        "designator": "R9",
+        "name": "0402WGF1001TCE",
+        "value": "1kΩ",
+        "lcsc_id": "C11702",
+        "footprint": "R0402",
+        "pins": {
+          "1": "1",
+          "2": "2"
+        }
+      },
+      "U1": {
+        "designator": "U1",
+        "name": "CONNECTOR,USB,TYPEC,RTANG,16PIN",
+        "value": "CONNECTOR,USB,TYPEC,RTANG,16PIN",
+        "lcsc_id": "C9900022254",
+        "footprint": "USB-SMD_TYPEC-16PIN",
+        "pins": {
+          "12": "GND",
+          "13": "GND",
+          "14": "GND",
+          "15": "GND",
+          "B8": "SBU2",
+          "B7": "DN2",
+          "B6": "DP2",
+          "B5": "CC2",
+          "B4A9": "VBUS",
+          "B1A12": "GND",
+          "A8": "SBU1",
+          "A7": "DN1",
+          "A6": "DP1",
+          "A5": "CC1",
+          "A4B9": "VBUS",
+          "A1B12": "GND"
+        }
+      },
+      "U2": {
+        "designator": "U2",
+        "name": "TLC555IP-P2",
+        "value": "TLC555IP-P2",
+        "lcsc_id": "C3301046",
+        "footprint": "DIP-8_L9.7-W6.4-P2.54-LS7.6-BL",
+        "pins": {
+          "1": "GND",
+          "2": "TRIG",
+          "3": "OUT",
+          "4": "RESET",
+          "5": "CONT",
+          "6": "THRES",
+          "7": "DISCH",
+          "8": "VDD"
+        }
+      },
+      "U3": {
+        "designator": "U3",
+        "name": "TP4056",
+        "value": "TP4056",
+        "lcsc_id": "C9900002169",
+        "footprint": "ESOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP",
+        "pins": {
+          "1": "TEMP",
+          "2": "PROG",
+          "3": "GND",
+          "4": "VCC",
+          "5": "BAT",
+          "6": "STDBY",
+          "7": "CHRG",
+          "8": "CE",
+          "9": "EP"
+        }
+      },
+      "U4": {
+        "designator": "U4",
+        "name": "DW01A",
+        "value": "锂电池保护电路",
+        "lcsc_id": "C2927799",
+        "footprint": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+        "pins": {
+          "1": "OD",
+          "2": "CSI",
+          "3": "OC",
+          "4": "NC",
+          "5": "VDD",
+          "6": "VSS"
+        }
+      }
+    },
+    "nets": {
+      "CC1": [
+        "R6.1",
+        "U1.A5"
+      ],
+      "CC2": [
+        "R7.1",
+        "U1.B5"
+      ],
+      "CS": [
+        "C6.2",
+        "Q1.1",
+        "U4.2"
+      ],
+      "CTRL": [
+        "U2.5"
+      ],
+      "DIS": [
+        "R3.2",
+        "R4.1",
+        "U2.7"
+      ],
+      "G1": [
+        "Q1.6",
+        "R8.2"
+      ],
+      "G2": [
+        "Q1.4",
+        "R9.2"
+      ],
+      "GND": [
+        "C3.2",
+        "C4.2",
+        "C5.2",
+        "D3.2",
+        "R5.2",
+        "R6.2",
+        "R7.2",
+        "U1.A1B12",
+        "U3.3"
+      ],
+      "GNDP": [
+        "CN1.2",
+        "U4.6"
+      ],
+      "LEDN": [
+        "D2.2",
+        "R1.2"
+      ],
+      "MID": [
+        "Q1.2",
+        "Q1.5"
+      ],
+      "OC_N": [
+        "R9.1",
+        "U4.3"
+      ],
+      "OD_N": [
+        "R8.1",
+        "U4.1"
+      ],
+      "OUT": [
+        "R1.1",
+        "U2.3"
+      ],
+      "PROG": [
+        "R5.1",
+        "U3.2"
+      ],
+      "STAT": [
+        "D3.1",
+        "R10.1",
+        "U3.7"
+      ],
+      "SYS": [
+        "C2.2",
+        "D1.2",
+        "D2.1",
+        "Q1.3",
+        "R2.2",
+        "U2.1",
+        "U2.4"
+      ],
+      "THR": [
+        "C1.1",
+        "R2.1",
+        "R3.1",
+        "U2.2",
+        "U2.6"
+      ],
+      "THR_C": [
+        "C1.2",
+        "C2.1",
+        "R4.2"
+      ],
+      "UVOUT": [
+        "C6.1",
+        "CN1.1",
+        "R11.1",
+        "R11.2",
+        "U4.5"
+      ],
+      "VBAT": [
+        "C4.1",
+        "D1.1",
+        "U3.5"
+      ],
+      "VBUS": [
+        "C3.1",
+        "C5.1",
+        "R10.2",
+        "U1.A4B9",
+        "U1.B4A9",
+        "U2.8",
+        "U3.4",
+        "U3.8"
+      ]
+    },
+    "pin_to_net": {
+      "C1.1": "THR",
+      "C1.2": "THR_C",
+      "C2.1": "THR_C",
+      "C2.2": "SYS",
+      "C3.1": "VBUS",
+      "C3.2": "GND",
+      "C4.1": "VBAT",
+      "C4.2": "GND",
+      "C5.1": "VBUS",
+      "C5.2": "GND",
+      "C6.1": "UVOUT",
+      "C6.2": "CS",
+      "CN1.1": "UVOUT",
+      "CN1.2": "GNDP",
+      "D1.1": "VBAT",
+      "D1.2": "SYS",
+      "D2.1": "SYS",
+      "D2.2": "LEDN",
+      "D3.1": "STAT",
+      "D3.2": "GND",
+      "Q1.1": "CS",
+      "Q1.2": "MID",
+      "Q1.3": "SYS",
+      "Q1.4": "G2",
+      "Q1.5": "MID",
+      "Q1.6": "G1",
+      "R1.1": "OUT",
+      "R1.2": "LEDN",
+      "R10.1": "STAT",
+      "R10.2": "VBUS",
+      "R11.1": "UVOUT",
+      "R11.2": "UVOUT",
+      "R2.1": "THR",
+      "R2.2": "SYS",
+      "R3.1": "THR",
+      "R3.2": "DIS",
+      "R4.1": "DIS",
+      "R4.2": "THR_C",
+      "R5.1": "PROG",
+      "R5.2": "GND",
+      "R6.1": "CC1",
+      "R6.2": "GND",
+      "R7.1": "CC2",
+      "R7.2": "GND",
+      "R8.1": "OD_N",
+      "R8.2": "G1",
+      "R9.1": "OC_N",
+      "R9.2": "G2",
+      "U1.A1B12": "GND",
+      "U1.A4B9": "VBUS",
+      "U1.A5": "CC1",
+      "U1.B4A9": "VBUS",
+      "U1.B5": "CC2",
+      "U2.1": "SYS",
+      "U2.2": "THR",
+      "U2.3": "OUT",
+      "U2.4": "SYS",
+      "U2.5": "CTRL",
+      "U2.6": "THR",
+      "U2.7": "DIS",
+      "U2.8": "VBUS",
+      "U3.2": "PROG",
+      "U3.3": "GND",
+      "U3.4": "VBUS",
+      "U3.5": "VBAT",
+      "U3.7": "STAT",
+      "U3.8": "VBUS",
+      "U4.1": "OD_N",
+      "U4.2": "CS",
+      "U4.3": "OC_N",
+      "U4.5": "UVOUT",
+      "U4.6": "GNDP"
+    },
+    "metadata": {
+      "source": "jlceda-project",
+      "project": {
+        "uuid": "7c8983df43fd5dea7ceb286a5f5bb6cbfe3144734551c85449c30083428bef7c",
+        "friendlyName": "呼吸灯板-555"
+      },
+      "pages": [
+        {
+          "source": "jlceda-netlist",
+          "version": "2.0.0",
+          "projectId": "7c8983df43fd5dea7ceb286a5f5bb6cbfe3144734551c85449c30083428bef7c",
+          "designRule": true,
+          "page": "P1(c505d931fce79c71)"
+        },
+        {
+          "source": "jlceda-netlist",
+          "version": "2.0.0",
+          "projectId": "7c8983df43fd5dea7ceb286a5f5bb6cbfe3144734551c85449c30083428bef7c",
+          "designRule": true,
+          "page": "P1(efd8a24692bfcfad)"
+        }
+      ],
+      "export": {
+        "pageCount": 2,
+        "treeReady": true,
+        "elapsedMs": 8158,
+        "attempts": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "state": "ready",
+            "treeReady": true,
+            "pages": 2,
+            "elapsedMs": 8158
+          }
+        ],
+        "warnings": []
+      }
+    }
+  }
+}
