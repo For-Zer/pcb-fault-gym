@@ -14,23 +14,18 @@ from __future__ import annotations
 
 import copy
 import json
-from pathlib import Path
 
 import pytest
 
-from eda_core.netlist import ComponentInfo, NetlistGraph, PinRef
+from eda_core.netlist import ComponentInfo, NetlistGraph
 
 from pcb_fault_gym import exam_builder as eb
 from pcb_fault_gym.faults import (
-    AddWire,
     RenameDesignator,
     RenameNet,
     ReplaceComponent,
-    SetComponentProperty,
     SetComponentRotation,
     SetPinNet,
-    format_ohms,
-    parse_ohms,
 )
 from pcb_fault_gym.grader import (
     ANSWER_KEY_SCHEMA,

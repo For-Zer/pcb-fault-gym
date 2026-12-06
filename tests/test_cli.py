@@ -8,7 +8,6 @@ same code paths through ``run_demo``/``build_exam``.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 

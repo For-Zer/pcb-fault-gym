@@ -18,17 +18,14 @@ disk.  ``pytest -m "not integration"`` skips it; the default ``pytest`` run incl
 from __future__ import annotations
 
 import json
-import socket
-import subprocess
 from pathlib import Path
 
 import pytest
 
 from eda_core.cli import EdaCliClient
-from eda_core.netlist import PinRef, compare_pin_net_pairs, is_topologically_equivalent
 
 from pcb_fault_gym import exam_builder as eb
-from pcb_fault_gym.demo import build_reference_answers, reference_sheets, run_demo
+from pcb_fault_gym.demo import build_reference_answers, run_demo
 from pcb_fault_gym.faults import PLAYBOOK, HiddenNodeSplit, PolarityReversal, TimingResistorTamper
 from pcb_fault_gym.grader import (
     STATUS_FIXED,

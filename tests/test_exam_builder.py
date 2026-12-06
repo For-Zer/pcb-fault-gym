@@ -11,8 +11,6 @@ built paper silently wrong.
 from __future__ import annotations
 
 import json
-import shutil
-from pathlib import Path
 
 import pytest
 
@@ -20,7 +18,6 @@ from eda_core.netlist import NetlistGraph, compare_pin_net_pairs, is_topological
 
 from pcb_fault_gym import exam_builder as eb
 from pcb_fault_gym.faults import (
-    FAULT_REGISTRY,
     PLAYBOOK,
     AddWire,
     HiddenNodeSplit,
@@ -476,7 +473,6 @@ def test_only_expected_delta_flags_an_unplanned_value_change(board):
 
 
 def test_only_expected_delta_flags_a_component_count_change(board):
-    spec = eb.ExamSpec(paper_name="t", fault_ids=())
     expected = eb._expected_delta([], board)
     from eda_core.netlist import ComponentInfo
 

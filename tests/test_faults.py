@@ -7,7 +7,6 @@ real captured netlist without touching the editor.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
@@ -122,9 +121,20 @@ def test_three_shipped_faults_are_registered():
     assert categories["PFG-OPEN-NODE"] == "open"
 
 
-def test_weights_sum_to_a_hundred_point_paper():
-    total = sum(injector.weight for injector in FAULT_REGISTRY.values())
+def test_the_default_paper_weights_sum_to_a_hundred_points():
+    """The *shipped three-fault paper* is a 100-point paper; the registry total is not.
+
+    Summing the whole registry only worked while the library happened to hold exactly those three
+    faults.  A paper's weighting is a property of the paper (``PLAYBOOK``), not of every fault the
+    gym knows about, so the sum is taken over the playbook's ids.
+    """
+    total = sum(FAULT_REGISTRY[fault_id].weight for fault_id in PLAYBOOK)
     assert total == pytest.approx(100.0)
+
+
+def test_every_registered_fault_carries_a_positive_weight():
+    for fault_id, injector in FAULT_REGISTRY.items():
+        assert 0 < injector.weight <= 100, fault_id
 
 
 def test_every_fault_id_is_prefixed_and_described():

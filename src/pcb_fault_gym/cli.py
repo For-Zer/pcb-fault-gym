@@ -20,37 +20,23 @@ import sys
 from pathlib import Path
 from typing import Any, Sequence
 
-from eda_core.cli import EdaCliClient
 
 from .exam_builder import (
     DEFAULT_BASE_BOARD,
     DEFAULT_PROJECT_ROOT,
     DEFAULT_WORK_SUBDIR,
-    SEMANTIC_DEFAULTS,
     ExamSpec,
     build_exam,
-    copy_board,
-    resolve_project_folder,
 )
 from .faults import (
     PLAYBOOK,
     FAULT_REGISTRY,
-    AddWire,
-    RenameNet,
-    ReplaceComponent,
-    SetComponentRotation,
-    SetPinNet,
     list_faults,
 )
 from .grader import (
-    STATUS_FIXED,
-    STATUS_PARTIAL,
-    STATUS_UNFIXED,
-    GradeReport,
     grade_submission,
-    load_answer_key,
 )
-from .demo import build_reference_answers, run_demo
+from .demo import run_demo
 
 __all__ = ["main", "build_parser"]
 

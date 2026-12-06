@@ -37,7 +37,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 from eda_core.cli import EdaCliClient
 from eda_core.netlist import (
@@ -69,7 +69,7 @@ __all__ = [
     "load_submission",
     "grade_submission",
     "grade_netlist",
-    "DAMAGE_PENALTY_PER_ITEM",
+    "DAMAGE_PENALTY_FRACTION",
     "MIN_DAMAGE_PENALTY",
 ]
 

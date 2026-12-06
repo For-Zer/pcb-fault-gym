@@ -121,7 +121,6 @@ def faulted(paper_graph: NetlistGraph, answer_key_payload: dict[str, Any]) -> Ne
 @pytest.fixture(scope="session")
 def standard_repair_ops(answer_key_payload: dict[str, Any]) -> dict[str, list[Any]]:
     """The literal repair recipe per fault id, as declarative ops."""
-    from pcb_fault_gym import exam_builder as eb
     from pcb_fault_gym.faults import ReplaceComponent, SetComponentRotation, SetPinNet
     from pcb_fault_gym.grader import graph_from_canonical
 

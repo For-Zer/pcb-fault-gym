@@ -71,7 +71,6 @@ from .faults import (
     PolarityReversal,
     TimingResistorTamper,
     build_perturbation_ops,
-    format_ohms,
     parse_ohms,
 )
 

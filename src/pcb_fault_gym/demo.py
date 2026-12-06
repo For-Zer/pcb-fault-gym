@@ -22,20 +22,15 @@ import json
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Mapping
 
 from .exam_builder import (
-    DEFAULT_PROJECT_ROOT,
-    DEFAULT_WORK_SUBDIR,
     ExamPackage,
     ExamSpec,
     apply_schematic_ops,
     build_exam,
-    copy_board,
 )
 from .faults import (
-    AddWire,
-    RenameNet,
     ReplaceComponent,
     SetComponentRotation,
     SetPinNet,
@@ -45,11 +40,10 @@ from .grader import (
     GradeReport,
     graph_from_canonical,
     grade_submission,
-    load_answer_key,
 )
 
 __all__ = [
-    "REFERENCE_SHEETS",
+    "reference_sheets",
     "ReferenceSheet",
     "ReferenceOutcome",
     "build_reference_answers",
