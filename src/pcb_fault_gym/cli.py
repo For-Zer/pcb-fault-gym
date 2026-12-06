@@ -102,6 +102,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="accept faults that the editor's checks can see (off by default)",
     )
+    inject.add_argument(
+        "--strip-pcb",
+        action="store_true",
+        help="strip PCB/panel files from the exam copy so students cannot diff SCH against original PCB",
+    )
     inject.add_argument("-q", "--quiet", action="store_true")
 
     grade = sub.add_parser("grade", help="grade one submitted paper")
@@ -204,6 +209,7 @@ def _cmd_inject(args: argparse.Namespace) -> int:
         student_id=student_id,
         obfuscate=obfuscate,
         require_erc_stealth=not args.allow_erc_visible,
+        strip_pcb=bool(getattr(args, "strip_pcb", False)),
     )
     try:
         package = build_exam(spec, out_dir=args.out, verbose=not args.quiet)

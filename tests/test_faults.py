@@ -260,7 +260,7 @@ def test_every_op_round_trips_through_json():
     examples = [
         SetComponentProperty(designator="R2", properties={"Value": "220kΩ"}),
         SetComponentRotation(designator="D2", rotation=180.0),
-        SetPinNet(designator="U2", pin="2", net="THR_SPLIT"),
+        SetPinNet(designator="U2", pin="2", net="THR_FB"),
         AddWire(line=(1.0, 2.0, 3.0, 4.0), net="THR"),
         RenameNet(source="SYS", target="VSYS"),
         RenameDesignator(source="R6", target="A107"),
@@ -401,7 +401,7 @@ def test_hidden_node_split_renames_the_expected_stubs(board):
     ops = injector.plan(board)
     assert [op.kind for op in ops] == ["setPinNet", "setPinNet"]
     assert {(op.designator, op.pin) for op in ops} == {("U2", "2"), ("R3", "1")}
-    assert {op.net for op in ops} == {"THR_SPLIT"}
+    assert {op.net for op in ops} == {"THR_FB"}
     assert board.net_of(PinRef("U2", "2")) == "THR"
     assert board.net_of(PinRef("R3", "1")) == "THR"
 
@@ -411,9 +411,9 @@ def test_hidden_node_split_impact_counts_the_lost_connections(board):
     impact = injector.impact(board)
     assert impact["kind"] == "net_split"
     assert impact["node"] == "THR"
-    assert impact["split_name"] == "THR_SPLIT"
+    assert impact["split_name"] == "THR_FB"
     healthy_members = set(impact["faulted_net_members"]["THR"]) | set(
-        impact["faulted_net_members"]["THR_SPLIT"]
+        impact["faulted_net_members"]["THR_FB"]
     )
     assert healthy_members == set(impact["healthy_net_members"])
     assert impact["connections_lost"] == len(impact["netlist_missing_connection_proof"])

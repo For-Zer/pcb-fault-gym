@@ -88,6 +88,7 @@ __all__ = [
     "build_exam",
     "apply_schematic_ops",
     "copy_board",
+    "strip_pcb_documents",
     "resolve_project_folder",
     "project_tree_hash",
     "tree_diff",
@@ -121,7 +122,7 @@ SEMANTIC_DEFAULTS: dict[str, dict[str, Any]] = {
         "timing_node_pin": ["U2", "2"],
     },
     "PolarityReversal": {"designator": "D2"},
-    "HiddenNodeSplit": {"node": "THR", "split_name": "THR_SPLIT"},
+    "HiddenNodeSplit": {"node": "THR", "split_name": "THR_FB"},
 }
 
 
@@ -236,6 +237,53 @@ def copy_board(
     payload["name"] = dest.name
     target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return target
+
+
+def strip_pcb_documents(project_dir: str | Path) -> dict[str, Any]:
+    """Remove PCB/panel/export artefacts from a copied schematic-only exam project.
+
+    When faults are injected only into the schematic, keeping the original healthy PCB inside the
+    same ``.eprj3`` folder lets a student click "Update PCB from Schematic" and read the exact
+    fault list from the editor's diff dialog.  Stripping ``pcb/``, ``panel/`` and ``export/`` plus
+    clearing ``profile.pcbs`` / ``profile.panels`` keeps the schematic 100% intact (reopens cleanly
+    with identical netlist and ERC) while closing that diff side-channel.
+    """
+    folder = resolve_project_folder(project_dir)
+    manifest = folder / f"{folder.name}.eprj3"
+    if not manifest.exists():
+        raise BuilderError(f"{folder} has no {folder.name}.eprj3 manifest")
+
+    removed_dirs: list[str] = []
+    for subdir in ("pcb", "panel", "export"):
+        target_sub = folder / subdir
+        if target_sub.exists():
+            shutil.rmtree(target_sub)
+            removed_dirs.append(subdir)
+
+    try:
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:  # pragma: no cover - corrupt manifest
+        raise BuilderError(f"manifest is unreadable: {exc}") from exc
+
+    profile = payload.get("profile")
+    cleared_pcbs = 0
+    cleared_panels = 0
+    if isinstance(profile, dict):
+        if isinstance(profile.get("pcbs"), dict):
+            cleared_pcbs = len(profile["pcbs"])
+            profile["pcbs"] = {}
+        if isinstance(profile.get("panels"), dict):
+            cleared_panels = len(profile["panels"])
+            profile["panels"] = {}
+    if "pcb_count" in payload:
+        payload["pcb_count"] = 0
+    manifest.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {
+        "stripped": True,
+        "removed_dirs": removed_dirs,
+        "cleared_pcbs": cleared_pcbs,
+        "cleared_panels": cleared_panels,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -540,6 +588,8 @@ class ExamSpec:
     require_erc_stealth: bool = True
     #: Accepted relative band around a resistor's healthy value when grading a repair.
     value_tolerance: float = DEFAULT_VALUE_TOLERANCE
+    #: Strip original PCB/panel files so students cannot diff Schematic vs healthy PCB.
+    strip_pcb: bool = False
 
     def work_dir(self) -> Path:
         return Path(self.project_root) / self.work_subdir
@@ -1286,6 +1336,7 @@ def build_exam(
 
     _log(verbose, f"[2/7] copying the board to {paper_dir}")
     manifest = copy_board(base_dir, paper_dir)
+    pcb_strip_info = strip_pcb_documents(paper_dir) if spec.strip_pcb else None
 
     report: dict[str, Any] = {
         "schema": ANSWER_KEY_SCHEMA,
@@ -1297,7 +1348,11 @@ def build_exam(
             "file_count": len(original_before),
             "sha256_all_files": tree_fingerprint(original_before),
         },
-        "paper_project": {"dir": _uri(paper_dir), "manifest": _uri(manifest)},
+        "paper_project": {
+            "dir": _uri(paper_dir),
+            "manifest": _uri(manifest),
+            "pcb_stripped": pcb_strip_info,
+        },
         "faults_requested": list(spec.fault_ids),
         "gates": {},
         "warnings": [],

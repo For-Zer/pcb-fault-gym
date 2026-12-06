@@ -59,6 +59,11 @@ def test_inject_requires_a_paper_name(capsys):
         main(["inject"])
 
 
+def test_inject_parser_accepts_strip_pcb():
+    args = build_parser().parse_args(["inject", "--paper", "exam1", "--strip-pcb"])
+    assert args.strip_pcb is True
+
+
 def test_inject_rejects_unknown_fault_ids(capsys):
     exit_code = main(["inject", "--paper", "x", "--faults", "PFG-NOPE"])
     assert exit_code == 2

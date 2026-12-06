@@ -220,7 +220,7 @@ def test_open_node_fault_has_a_missing_connection_proof(built_paper):
     fault = _fault(built_paper.answer_key, HiddenNodeSplit.fault_id)
     impact = fault["impact"]
     assert impact["node"] == "THR"
-    assert impact["split_name"] == "THR_SPLIT"
+    assert impact["split_name"] == "THR_FB"
     assert impact["connections_lost"] == 6
     delta = fault["delta"]
     assert len(delta["missing_connections"]) == 6

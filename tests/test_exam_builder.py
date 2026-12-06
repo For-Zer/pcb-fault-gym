@@ -192,15 +192,15 @@ def test_replay_set_pin_net_splits_the_node(board):
     replayed = eb.replay_ops(
         board,
         [
-            SetPinNet(designator="U2", pin="2", net="THR_SPLIT"),
-            SetPinNet(designator="R3", pin="1", net="THR_SPLIT"),
+            SetPinNet(designator="U2", pin="2", net="THR_FB"),
+            SetPinNet(designator="R3", pin="1", net="THR_FB"),
         ],
     )
-    assert replayed.net_of(eb.PinRef("U2", "2")) == "THR_SPLIT"
-    assert replayed.net_of(eb.PinRef("R3", "1")) == "THR_SPLIT"
-    assert "THR_SPLIT" in replayed.nets
+    assert replayed.net_of(eb.PinRef("U2", "2")) == "THR_FB"
+    assert replayed.net_of(eb.PinRef("R3", "1")) == "THR_FB"
+    assert "THR_FB" in replayed.nets
     assert len(replayed.pins_of_net("THR")) == 3
-    assert len(replayed.pins_of_net("THR_SPLIT")) == 2
+    assert len(replayed.pins_of_net("THR_FB")) == 2
 
 
 def test_replay_set_component_property_updates_the_value(board):
@@ -529,5 +529,48 @@ def test_exam_spec_paths_and_answer_key_schema():
     spec = eb.ExamSpec(paper_name="paper-x")
     assert spec.work_dir().name == eb.DEFAULT_WORK_SUBDIR
     assert spec.paper_dir().name == "paper-x"
+    assert spec.strip_pcb is False
     assert eb.ANSWER_KEY_SCHEMA == "pcb-fault-gym/exam-key@1"
     assert eb.DEFAULT_BASE_BOARD.endswith("呼吸灯板-555.eprj3")
+
+
+def test_strip_pcb_documents_removes_pcb_dirs_and_clears_manifest(tmp_path):
+    proj = tmp_path / "exam-demo"
+    (proj / "sch" / "Schematic1").mkdir(parents=True)
+    (proj / "sch" / "Schematic1" / "P1.esch2").write_text("{}", encoding="utf-8")
+    (proj / "pcb").mkdir()
+    (proj / "pcb" / "PCB1.epcb2").write_text("healthy pcb", encoding="utf-8")
+    (proj / "panel").mkdir()
+    (proj / "panel" / "Panel1.epan2").write_text("panel", encoding="utf-8")
+    (proj / "export").mkdir()
+    (proj / "export" / "old.zip").write_bytes(b"zip")
+    manifest = proj / "exam-demo.eprj3"
+    manifest.write_text(
+        json.dumps(
+            {
+                "name": "exam-demo",
+                "pcb_count": 2,
+                "profile": {
+                    "schematics": {"s1": {"name": "Schematic1"}},
+                    "pcbs": {"p1": {"title": "PCB1"}},
+                    "panels": {"pn1": {"title": "Panel1"}},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    info = eb.strip_pcb_documents(proj)
+    assert info["stripped"] is True
+    assert set(info["removed_dirs"]) == {"pcb", "panel", "export"}
+    assert info["cleared_pcbs"] == 1
+    assert info["cleared_panels"] == 1
+    assert not (proj / "pcb").exists()
+    assert not (proj / "panel").exists()
+    assert not (proj / "export").exists()
+    assert (proj / "sch" / "Schematic1" / "P1.esch2").exists()
+    updated = json.loads(manifest.read_text(encoding="utf-8"))
+    assert updated["pcb_count"] == 0
+    assert updated["profile"]["pcbs"] == {}
+    assert updated["profile"]["panels"] == {}
+    assert updated["profile"]["schematics"] == {"s1": {"name": "Schematic1"}}

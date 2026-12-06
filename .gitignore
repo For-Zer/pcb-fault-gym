@@ -14,3 +14,4 @@ build/
 Thumbs.db
 tmp/
 output/
+answer_key_private.json

@@ -337,8 +337,8 @@ class SetPinNet(SchematicOp):
     The editor tracks connectivity per wire group, so renaming the group at a pin is what
     moves that pin onto a different net.  This is the primitive behind both the hidden-open
     fault (rename a subset of a net's groups away) and its repair (rename them back).
-    Verified: renaming the two ``THR`` stubs to ``THR_SPLIT`` split the five-pin timing node
-    into ``THR{3}`` + ``THR_SPLIT{2}`` with ERC identical.
+    Verified: renaming the two ``THR`` stubs to ``THR_FB`` split the five-pin timing node
+    into ``THR{3}`` + ``THR_FB{2}`` with ERC identical.
     """
 
     designator: str
@@ -1029,7 +1029,7 @@ class HiddenNodeSplit(FaultInjector):
     """Fault 3 — a critical node is silently split into two look-alike sub-nets.
 
     Two wire groups of one net are renamed to a plausible sibling name (``THR`` →
-    ``THR_SPLIT``).  The original net keeps its name and most of its members, and the new
+    ``THR_FB``).  The original net keeps its name and most of its members, and the new
     sub-net is still a valid multi-pin net, therefore:
 
     * no pin is left floating, so ``CHECKFLOATPIN`` stays silent;
@@ -1064,7 +1064,7 @@ class HiddenNodeSplit(FaultInjector):
         self,
         *,
         node: str = "THR",
-        split_name: str = "THR_SPLIT",
+        split_name: str = "THR_FB",
         splitters: Sequence[Sequence[str]] | None = None,
     ) -> None:
         self.node = node
