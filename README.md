@@ -19,8 +19,8 @@
 
 - [x] 接入 `eda-core` 共享底座（CLI 封装、网表比对与图同构引擎、多模型适配层）
 - [x] MVP：以 555 呼吸灯板为底板，完成 3 类典型故障注入 + 4 种答卷自动判卷演示
-- [ ] 扩充至 ≥ 12 类故障库 + 一人一卷防抄扰动器 + 自动重开/ERC/DRC 健壮性校验
-- [ ] 多模型虚拟考生标定实验与 ≥ 3 个可运行完整验收样例
+- [x] 扩充至 ≥ 12 类故障库 + 一人一卷防抄扰动器 + 自动重开/ERC/DRC 健壮性校验
+- [ ] 多模型真实厂商标定实验与 ≥ 3 个可运行完整验收样例
 
 ## MVP 实测结果（真实 555 呼吸灯板 + lceda-pro 4.1.126）
 
@@ -39,12 +39,20 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `PFG-R-VALUE` 定时电阻篡改 | 用**真实器件替换** R2（100 kΩ → 220 kΩ，立创 0402WGF2203TCE） | 仅 1 处 value diff，连通性不变 | THR 结点 RC（跨 C1 1 µF）由 100 ms → 220 ms；呼吸周期 ×2.20、频率 ×0.45（−54.5%） | 静默 |
 | `PFG-POLARITY` 极性反接 | D2 旋转 180° | D2.1/D2.2 在 `SYS` 与 `LEDN` 间互换（7+7 引脚对） | 正向电流 (5−2)/1 kΩ = 3.00 mA → 反偏 ≈ 0 mA | 静默 |
-| `PFG-OPEN-NODE` 关键结点隐蔽断线 | 把 THR 的 2 条线组改名为 `THR_SPLIT` | 缺失 **6** 引脚对，无引脚悬空 | 555 TRIG/THRES 与定时电容失联，振荡停摆 | 静默 |
+| `PFG-OPEN-NODE` 关键结点隐蔽断线 | 把 THR 的 2 条线组改名为 `THR_FB` | 缺失 **6** 引脚对，无引脚悬空 | 555 TRIG/THRES 与定时电容失联，振荡停摆 | 静默 |
 
 > **隐蔽性定义严格**：本项目判定的“查不出来”指**不新增任何 ERC 条目**，而非仅“无 error”。
 > 这一点是实测出来的：若只改 `Value` 文本而不换器件，编辑器 ERC 会报 `ATTRMATCHCODE`（符号库值
 > 与属性不一致），因此故障 1 的实现是**真实器件替换**（`sch_SourcePrimitiveComponent.replace`），
 > 换完 ERC 多重集与健康板完全一致。
+
+## 555 呼吸灯板体验考卷（无剧透挑战）
+
+想直接体验「ERC 零新增、焊出来却不工作」的隐蔽故障？可直接下载已打包好的纯原理图体验卷：
+
+- 下载链接：[`challenges/challenge-555-3faults.zip`](challenges/challenge-555-3faults.zip)（仅 76 KB，解压后用嘉立创EDA专业版打开 `challenge-555-v1.eprj3` → `Schematic1`）
+- 考卷特性：内藏 **3 处高隐蔽故障**（阻值错配 / 极性反接 / 静默反馈断链），经实机 ERC 校验比健康原板**新增 0 条 Warning/Error**；已移除原 PCB/拼板文件（`--strip-pcb`），杜绝靠「更新 PCB」比对作弊，也不含标准答案文件。
+- 欢迎在 [GitHub Issues](https://github.com/For-Zer/pcb-fault-gym/issues/new?template=trial_feedback.md) 提交你的排查结论或提交希望加入的新题型建议。
 
 ## 快速开始
 
@@ -52,8 +60,8 @@
 # 列出故障库
 python -m pcb_fault_gym faults
 
-# 生成一份考题工程 + 标准答案（自动复制底板，原始工程只读）
-python -m pcb_fault_gym inject --paper my-paper-001 --seed 7
+# 生成一份考题工程 + 标准答案（自动复制底板，原始工程只读；--strip-pcb 生成纯原理图防比对考卷）
+python -m pcb_fault_gym inject --paper my-paper-001 --seed 7 --strip-pcb
 #   → C:/Users/Admin/Documents/LCEDA-Pro/projects/pcb-fault-gym-work/my-paper-001/
 #   → answer_key.json（标准答案 + 干扰记录 + 验证证据）、build_report.json
 
