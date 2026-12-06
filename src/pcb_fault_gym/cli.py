@@ -66,6 +66,33 @@ def build_parser() -> argparse.ArgumentParser:
     )
     inject.add_argument("--seed", type=int, default=None, help="anti-copy variant seed")
     inject.add_argument(
+        "--student-id",
+        default=None,
+        help="student identifier; makes the paper a reproducible per-student variant",
+    )
+    inject.add_argument(
+        "--obfuscate",
+        action="store_true",
+        help=(
+            "remap designators and non-rail net names for this student, so diffing the paper "
+            "against the upstream project cannot locate the faults (requires --student-id)"
+        ),
+    )
+    inject.add_argument(
+        "--faults-from-student",
+        action="store_true",
+        help=(
+            "ignore --faults and pick a difficulty-matched fault mix from the student id, so "
+            "students get different papers of comparable difficulty"
+        ),
+    )
+    inject.add_argument(
+        "--fault-count",
+        type=int,
+        default=3,
+        help="how many faults a student-sampled paper contains (default: 3)",
+    )
+    inject.add_argument(
         "--out", default=None, help="directory for answer_key.json + build_report.json"
     )
     inject.add_argument("--project-root", default=DEFAULT_PROJECT_ROOT)
@@ -114,6 +141,25 @@ def _cmd_inject(args: argparse.Namespace) -> int:
         print(f"unknown fault id(s): {', '.join(unknown)}", file=sys.stderr)
         print(f"registered: {', '.join(sorted(FAULT_REGISTRY))}", file=sys.stderr)
         return 2
+
+    student_id = getattr(args, "student_id", None)
+    obfuscate = bool(getattr(args, "obfuscate", False))
+    if obfuscate and not student_id:
+        print("--obfuscate requires --student-id (the variant must be reproducible)", file=sys.stderr)
+        return 2
+
+    # A per-student variant picks its own fault mix when the caller did not spell one out, so two
+    # students who pass the same flags still get different papers at a comparable difficulty.
+    if student_id and getattr(args, "faults_from_student", False):
+        from .obfuscate import sample_equivalent_faults
+
+        count = int(getattr(args, "fault_count", 3) or 3)
+        fault_ids = sample_equivalent_faults(
+            student_id=student_id,
+            seed=args.seed if args.seed is not None else 0,
+            count=count,
+        )
+
     spec = ExamSpec(
         base_board=args.board,
         paper_name=args.paper,
@@ -121,6 +167,8 @@ def _cmd_inject(args: argparse.Namespace) -> int:
         project_root=args.project_root,
         work_subdir=args.work_subdir,
         seed=args.seed,
+        student_id=student_id,
+        obfuscate=obfuscate,
         require_erc_stealth=not args.allow_erc_visible,
     )
     try:
@@ -136,6 +184,14 @@ def _cmd_inject(args: argparse.Namespace) -> int:
         f"faults        : {len(key['faults'])}, total weight {key['total_weight']:g}, "
         f"concealment {100.0 * key['stealth']['concealment_rate']:.0f}%"
     )
+    obfuscation = key.get("obfuscation_map")
+    if obfuscation:
+        print(
+            f"anti-copy     : student {obfuscation['student_id']!r}, "
+            f"{len(obfuscation['designator_map'])} designator + "
+            f"{len(obfuscation['net_map'])} net rename(s), "
+            f"neutral={obfuscation['neutral']}"
+        )
     print(f"original board untouched: {key['verification']['original_untouched']['untouched']}")
     return 0
 

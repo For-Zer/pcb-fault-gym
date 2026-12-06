@@ -521,9 +521,18 @@ class ExamSpec:
     project_root: str = DEFAULT_PROJECT_ROOT
     work_subdir: str = DEFAULT_WORK_SUBDIR
     seed: int | None = None
-    #: How many unrelated components to renumber for the anti-copy variant.  Net renaming is
-    #: deliberately not offered: see :func:`pcb_fault_gym.faults.build_perturbation_ops`.
+    #: How many unrelated components to renumber for the anti-copy variant.
+    #:
+    #: Net renaming *is* offered (via ``obfuscate``), but only through
+    #: :mod:`pcb_fault_gym.obfuscate`, which renames every wire group of a net in one op and verifies
+    #: the result is topologically neutral.  The historical
+    #: :func:`pcb_fault_gym.faults.build_perturbation_ops` deliberately stays designator-only because
+    #: a *partial* net rename fragments a net.
     perturb_designators: int = 2
+    #: When set, the paper is a per-student anti-copy variant of this student.
+    student_id: str | None = None
+    #: Whether to apply the label-obfuscation half of the variant (designators + logic net names).
+    obfuscate: bool = False
     cli: EdaCliClient | None = None
     #: Per-fault constructor overrides, keyed by injector class name or fault id.
     fault_params: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
@@ -652,24 +661,63 @@ def plan_faults(spec: ExamSpec, board: NetlistGraph) -> list[FaultPlan]:
 
 
 def _touched_names(plans: Sequence[FaultPlan]) -> tuple[set[str], set[str]]:
-    """Designators and nets the faults depend on, so perturbation never moves them."""
+    """Designators and nets the faults depend on, so perturbation never moves them.
+
+    Derived from the **ops each fault actually planned**, not from a per-class attribute whitelist.
+    That matters now the library has twelve classes: a whitelist of known attributes silently misses
+    any new injector that addresses its targets differently (measured: ``PFG-HIDDEN-SHORT`` names its
+    parts via a ``pair`` attribute, so a whitelist left ``R6`` renamable and the injection then failed
+    with "component R6 not found on the page").  Reading the ops is exhaustive by construction — every
+    way a fault can touch a name is a field on an op.
+    """
     designators: set[str] = set()
     nets: set[str] = set()
     for plan in plans:
         injector = plan.injector
+        for op in plan.ops:
+            for attr in ("designator", "source"):
+                value = getattr(op, attr, None)
+                if isinstance(value, str) and value and op.kind != "renameNet":
+                    designators.add(value.upper())
+            net = getattr(op, "net", None)
+            if isinstance(net, str) and net:
+                nets.add(net)
+            target = getattr(op, "target", None)
+            if isinstance(target, str) and target and op.kind == "renameNet":
+                nets.add(target)
+            # A pin-move op also depends on the net the pin currently sits on.
+            if op.kind == "setPinNet" and isinstance(net, str) and net:
+                nets.add(net)
+
+        # Attributes that are meaningful even when they do not show up in an op (a fault may read a
+        # part only to model its impact), plus the injector-side nets the evidence refers to.
         for attr in ("designator", "current_limit_resistor"):
             value = getattr(injector, attr, None)
             if isinstance(value, str) and value:
                 designators.add(value.upper())
-        keep = getattr(injector, "keep_net", None)
-        if isinstance(keep, str) and keep:
-            nets.add(keep)
-        if isinstance(injector, HiddenNodeSplit):
-            nets.update({injector.node, injector.split_name})
-            designators.update(designator for designator, _ in injector.splitters)
+        for attr in ("keep_net", "node", "split_name", "merged_name", "target_net", "wrong_net",
+                     "ground_net", "moved_pin_net"):
+            value = getattr(injector, attr, None)
+            if isinstance(value, str) and value:
+                nets.add(value)
+        for attr in ("pair", "splitters"):
+            value = getattr(injector, attr, None)
+            if value:
+                for item in value:
+                    if isinstance(item, (tuple, list)) and item:
+                        designators.add(str(item[0]).upper())
         timing_pin = getattr(injector, "timing_node_pin", None)
         if timing_pin:
             designators.add(str(timing_pin[0]).upper())
+        single_pin = getattr(injector, "pin", None)
+        if isinstance(single_pin, (tuple, list)) and single_pin:
+            designators.add(str(single_pin[0]).upper())
+        detach = getattr(injector, "detached_pin", None)
+        if isinstance(detach, str) and detach:
+            designators.add(detach.upper())
+        if isinstance(injector, HiddenNodeSplit):
+            nets.update({injector.node, injector.split_name})
+            designators.update(designator for designator, _ in injector.splitters)
     designators.discard("")
     return designators, nets
 
@@ -1297,16 +1345,42 @@ def build_exam(
     }
 
     # --- pass 2: perturbation only (labels), measured on the editor --------------------
-    perturb_ops = (
-        build_perturbation_ops(
+    #
+    # Two sources of label changes, and they are deliberately separate:
+    #
+    # * the historical ``build_perturbation_ops`` (designator-only, a couple of parts), kept for
+    #   callers that only pass ``seed``;
+    # * the full per-student variant from :mod:`pcb_fault_gym.obfuscate`, which renumbers every
+    #   non-fault part *and* remaps every non-rail logic net.  Switching it on requires
+    #   ``student_id`` so the paper is reproducible from the student alone.
+    #
+    # Both are label-only, and the neutrality gate below measures that rather than trusting it.
+    perturb_ops: list[Any] = []
+    obfuscation_plan = None
+    if spec.obfuscate:
+        from .obfuscate import ObfuscationError, build_obfuscation_plan
+
+        if not spec.student_id:
+            raise BuilderError("--obfuscate requires a student id so the variant is reproducible")
+        try:
+            obfuscation_plan = build_obfuscation_plan(
+                healthy_graph,
+                student_id=spec.student_id,
+                seed=spec.seed if spec.seed is not None else 0,
+                exclude_designators=sorted(touched_designators | touched_net_members),
+                exclude_nets=sorted(touched_nets),
+            )
+        except ObfuscationError as exc:
+            raise BuilderError(f"anti-copy variant could not be built: {exc}") from exc
+        perturb_ops = list(obfuscation_plan.ops)
+    if not perturb_ops and spec.seed is not None:
+        perturb_ops = build_perturbation_ops(
             healthy_graph,
             seed=spec.seed,
             designator_count=spec.perturb_designators,
             exclude_designators=sorted(touched_designators | touched_net_members),
         )
-        if spec.seed is not None
-        else []
-    )
+
     if perturb_ops:
         _log(verbose, f"[5/7] applying {len(perturb_ops)} anti-copy label change(s)")
         perturbed = _apply_ops(
@@ -1598,7 +1672,29 @@ def build_exam(
             ],
         },
         "healthy_netlist": paper_healthy_graph.to_dict(),
+        # For an obfuscated paper the baseline above is the *variant's* namespace (the paper the
+        # student received).  Recording that explicitly is what tells the grader not to translate an
+        # already-variant submission; without it the grader would shift every designator to an
+        # upstream name the baseline does not carry and call the paper structurally broken.
+        "obfuscated_netlist": (
+            paper_healthy_graph.to_dict() if obfuscation_plan is not None else None
+        ),
         "perturbation": report.get("perturbation"),
+        # The per-student variant's label translation tables.  Absent (``None``) for a plain paper,
+        # which is what keeps the un-obfuscated grading path byte-identical.
+        "obfuscation_map": (
+            obfuscation_plan.answer_key_record() if obfuscation_plan is not None else None
+        ),
+        "student": (
+            {
+                "student_id": spec.student_id,
+                "seed": spec.seed,
+                "obfuscated": bool(obfuscation_plan),
+                "variant_neutral": (obfuscation_plan.neutral if obfuscation_plan else None),
+            }
+            if spec.student_id
+            else None
+        ),
         "faults": [item.to_dict() for item in evidence],
         "standard_answers": [item.to_dict() for item in stand_answers],
         "stealth": concealment,

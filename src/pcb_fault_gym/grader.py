@@ -122,6 +122,92 @@ def _validate_answer_key(key: Mapping[str, Any]) -> None:
         raise GraderError("answer key healthy_netlist is not a canonical netlist dump")
 
 
+#: Keys of ``obfuscation_map`` that carry a translation table the grader must apply.
+_OBFUSCATION_TABLES = ("reverse_designator_map", "reverse_net_map")
+
+
+def obfuscation_tables(answer: Mapping[str, Any]) -> tuple[dict[str, str], dict[str, str]]:
+    """The variant's label translation tables, or two empty maps for an un-obfuscated paper.
+
+    A per-student variant renames components and logic nets, so a submission speaks a different
+    namespace from the answer key.  Grading compares *pins of a designator on a net*, so the
+    submission has to be translated back into the key's namespace before any check runs — otherwise
+    every fault would look untouched simply because its designator did not exist under that name.
+
+    Supply/ground rails are never renamed (the generator protects them for readability), so the
+    reverse net map legitimately omits them and an identity lookup is correct there.
+    """
+    record = answer.get("obfuscation_map") or {}
+    designators = dict(record.get("reverse_designator_map") or {})
+    nets = dict(record.get("reverse_net_map") or {})
+    return designators, nets
+
+
+def translate_submission(
+    submission: NetlistGraph, answer: Mapping[str, Any]
+) -> tuple[NetlistGraph, dict[str, Any]]:
+    """Translate an obfuscated submission back into the answer key's namespace.
+
+    Returns ``(translated_graph, metadata)``.  A paper without an ``obfuscation_map`` is returned
+    unchanged, with metadata saying so, so the un-obfuscated path stays byte-identical.
+
+    Direction matters, and it is decided by which baseline the key carries.  When the key stores an
+    ``obfuscated_netlist`` baseline, the submission is already in the variant's namespace and nothing
+    is translated; when it stores an ``original_netlist`` baseline (a key whose own records use the
+    upstream labels), the submission is translated back through the reverse maps.  Translating a
+    submission that is *already* in the key's namespace would move every designator to a name the
+    baseline does not have and report the whole paper as structurally broken — which is exactly what
+    was measured before this branch existed.
+    """
+    designator_map, net_map = obfuscation_tables(answer)
+    if not designator_map and not net_map:
+        return submission, {"obfuscated": False, "translated_designators": 0, "translated_nets": 0}
+    if answer.get("obfuscated_netlist") is not None:
+        # The key's own baseline is the variant; grader and submission already share a namespace.
+        return submission, {
+            "obfuscated": True,
+            "translated_designators": 0,
+            "translated_nets": 0,
+            "namespace": "variant",
+        }
+
+    components: dict[str, ComponentInfo] = {}
+    translated_components = 0
+    for designator, info in submission.components.items():
+        original = designator_map.get(designator, designator)
+        if original != designator:
+            translated_components += 1
+        components[original] = ComponentInfo(
+            designator=original,
+            name=info.name,
+            value=info.value,
+            lcsc_id=info.lcsc_id,
+            footprint=info.footprint,
+            pins=info.pins,
+            props=info.props,
+        )
+    pin_to_net: dict[PinRef, str] = {}
+    for pin, net in submission.pin_to_net.items():
+        original_pin = designator_map.get(pin.designator, pin.designator)
+        original_net = net_map.get(net, net)
+        pin_to_net[PinRef(original_pin, pin.pin)] = original_net
+    nets: dict[str, frozenset[PinRef]] = {}
+    translated_nets = 0
+    for net, pins in submission.nets.items():
+        original_net = net_map.get(net, net)
+        if original_net != net:
+            translated_nets += 1
+        nets[original_net] = frozenset(
+            PinRef(designator_map.get(pin.designator, pin.designator), pin.pin) for pin in pins
+        )
+    translated = NetlistGraph(components=components, nets=nets, pin_to_net=pin_to_net)
+    return translated, {
+        "obfuscated": True,
+        "translated_designators": translated_components,
+        "translated_nets": translated_nets,
+    }
+
+
 def load_submission(
     source: str | Path | NetlistGraph | Mapping[str, Any],
     *,
@@ -722,7 +808,10 @@ def grade_netlist(
     """Grade a submission against an answer key."""
     answer = load_answer_key(answer_key)
     graph = load_submission(submission, cli=cli)
-    return _grade_graph(graph, answer)
+    graph, obfuscation = translate_submission(graph, answer)
+    report = _grade_graph(graph, answer)
+    report.metadata["obfuscation"] = obfuscation
+    return report
 
 
 def grade_submission(
@@ -734,12 +823,14 @@ def grade_submission(
     """Grade a named submission and record where it came from."""
     answer = load_answer_key(answer_key)
     graph = load_submission(submission, cli=cli)
+    graph, obfuscation = translate_submission(graph, answer)
     report = _grade_graph(graph, answer)
     report.metadata["submission"] = (
         "<in-memory netlist>"
         if isinstance(submission, (NetlistGraph, Mapping))
         else str(submission)
     )
+    report.metadata["obfuscation"] = obfuscation
     return report
 
 
