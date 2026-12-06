@@ -65,6 +65,66 @@ python -m pcb_fault_gym demo --out output/demo
 #   → output/demo/demo_report.json、answer_key.json、sheets/<答卷>/grade_report.json
 ```
 
+### 故障库（12 类，全部实测 ERC 静默）
+
+| fault id | 类别 | 说明 |
+| :--- | :--- | :--- |
+| `PFG-R-VALUE` | value-tamper | 555 定时电阻阻值篡改（RC 周期 ×2.2） |
+| `PFG-C-VALUE` | value-tamper | 定时电容容值缩一个数量级（RC 周期 ÷10） |
+| `PFG-LED-CURRENT` | value-tamper | LED 限流电阻偏离设计值（正向电流 3.00 → 0.59 mA） |
+| `PFG-POLARITY` | polarity | 有极性器件整体旋转 180° |
+| `PFG-PIN-SWAP` | polarity | 有极性器件**不旋转**、仅引脚网络对调（丝印看起来仍正确） |
+| `PFG-OPEN-NODE` | open | 关键定时节点被静默拆成两个同形子网 |
+| `PFG-BIAS-OPEN` | open | 偏置电阻被孤立成两脚孤岛，偏置通路断开 |
+| `PFG-NET-MISWIRE` | miswire | 状态引脚被错接到常开电源轨 |
+| `PFG-DECOUP-MISWIRE` | miswire | 去耦电容接地端被挪到信号网（附容抗表） |
+| `PFG-RC-MISMATCH` | miswire | 定时网络错接（**所有印字值都正确**，只有拓扑错） |
+| `PFG-SIGNAL-SWAP` | miswire | 两条关键信号交叉错接 |
+| `PFG-HIDDEN-SHORT` | short | 两条网络被合并成一条（电路**更**连通，故 ERC 全静默） |
+
+在真实 `呼吸灯板-555` 副本上逐故障建卷实测：**12/12 适用，ERC 违规多重集与健康板完全一致（172 条，
+逐规则计数相同），隐蔽率 100%**。
+
+### 一人一卷防抄袭
+
+```powershell
+python -m pcb_fault_gym inject --paper pfg-S001 --student-id S001 --obfuscate `
+  --faults-from-student --seed 42
+#   → 位号与非电源/地网络名重映射；answer_key.json 记 obfuscation_map（含正/反向映射表）
+```
+
+- 学生拿原开源工程直接 `diff` 无法定位故障：位号与逻辑网名都换了，仅保留电源/地网名以便可读性。
+- 扰动**构造上得分中性**：判分按「同网引脚对」比对、忽略网络名，且代码会把扰动计划在内存中重放并用
+  `is_topologically_equivalent` 实测证明拓扑未变（555 板：改 26 个位号 + 17 个网名，131 个同网引脚对不变）。
+- 故障自身涉及的器件/网络会被排除在重命名之外，否则注入器找不到目标。
+- 等难度采样：`--faults-from-student` 让不同学生拿到不同故障组合，且禁止同一份卷内难度档/类别重复，
+  难度总和对齐。
+
+### 三级渐进提示与难度标定
+
+```powershell
+python -m pcb_fault_gym coach --out output/coach
+#   → output/coach/hints.json（12 故障 × 3 级，逐级泄露审计）
+
+python -m pcb_fault_gym calibrate --answer-key output/answer_key.json `
+  --models '[{"provider":"...","model":"...","base_url":"...","api_key_env":"MY_KEY"}]' `
+  --out output/calibration
+#   → output/calibration/calibration.json + calibration.md（difficulty_index = 1 - solve_rate）
+```
+
+提示分级是**硬规则**而非文案约定：L1 只讲症状与「该测什么」，L2 收到模块/网络，L3 才点名器件与定量排查法。
+`audit_hint` 会逐条重读生成文本并报出越级泄露的标识符，`build_hint_set` 把审计结论写进产物；实测 36/36 无泄露。
+
+难度**实测**而非主观标注：把考卷网表 + BOM（不含标准答案）交给多个模型定位故障，按
+`difficulty_index = 1 - solve_rate` 计算；只有命中答案键归属到该故障的器件才算解出，乱报不相关器件得 0 分。
+模型通过 `eda_core.eval.BenchmarkRunner` 调度，`ModelConfig` 只写环境变量名，**不硬编码任何 API Key**。
+
+### 临时考卷清理
+
+集成测试会在编辑器工程根目录的 `pcb-fault-gym-work/` 下建真实考卷工程，因此 `tests/conftest.py` 带与另两仓
+同规格的护栏：名字必须带 `pfg-e2e`/`pfg-test-`/`pfg-cal-`/`pfg-obf-` 前缀，且必须是工作目录的**直接子目录**，
+另有保护名单（`pfg-demo`/`pfg-verify` 永不删除）；会话级 sweep 作为兜底，测试中途失败也不会留垃圾。
+
 ### 答案与判卷语义
 
 - `answer_key.json` 同时给出**标准答案网表**、每个故障的**可执行修复配方**（声明式 op 列表）、
