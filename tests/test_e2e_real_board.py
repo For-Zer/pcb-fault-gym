@@ -68,7 +68,13 @@ def base_board() -> Path:
 
 @pytest.fixture(scope="module")
 def built_paper(cli, base_board, tmp_path_factory):
-    """Build one real paper once for the whole module."""
+    """Build one real paper once for the whole module, and delete it afterwards.
+
+    The paper is a real project folder in the editor's project root, so the module has to clean it
+    up; ``remove_scratch_paper`` refuses to touch anything that is not a ``pfg-e2e*`` direct child.
+    """
+    from conftest import remove_scratch_paper
+
     out = tmp_path_factory.mktemp("pfg-e2e")
     spec = eb.ExamSpec(
         base_board=str(base_board),
@@ -78,7 +84,10 @@ def built_paper(cli, base_board, tmp_path_factory):
         cli=cli,
     )
     package = eb.build_exam(spec, out_dir=out, verbose=False)
-    return package
+    try:
+        yield package
+    finally:
+        remove_scratch_paper(package)
 
 
 # ---------------------------------------------------------------------------
@@ -228,9 +237,21 @@ def test_open_node_fault_has_a_missing_connection_proof(built_paper):
 
 @pytest.fixture(scope="module")
 def reference_outcomes(built_paper, cli, tmp_path_factory):
+    """Build the four reference sheets and delete the paper folders they create."""
+    from conftest import remove_scratch_papers
+
     out = tmp_path_factory.mktemp("pfg-e2e-sheets")
     outcomes = build_reference_answers(built_paper, out, cli=cli, verbose=False)
-    return outcomes
+    try:
+        yield outcomes
+    finally:
+        # ``ReferenceOutcome`` carries no paper name, so the folders are located by their own
+        # ``name`` field; the session-level sweep is the safety net for anything missed here.
+        names = [
+            getattr(getattr(outcome, "sheet", None), "name", "")
+            for outcome in outcomes
+        ]
+        remove_scratch_papers([name for name in names if name])
 
 
 def test_four_reference_sheets_are_built_and_graded(reference_outcomes):

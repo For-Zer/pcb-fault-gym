@@ -691,7 +691,7 @@ def _touched_names(plans: Sequence[FaultPlan]) -> tuple[set[str], set[str]]:
 
         # Attributes that are meaningful even when they do not show up in an op (a fault may read a
         # part only to model its impact), plus the injector-side nets the evidence refers to.
-        for attr in ("designator", "current_limit_resistor"):
+        for attr in ("designator", "current_limit_resistor", "led"):
             value = getattr(injector, attr, None)
             if isinstance(value, str) and value:
                 designators.add(value.upper())

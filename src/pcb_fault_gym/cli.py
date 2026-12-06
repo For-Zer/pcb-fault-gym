@@ -18,7 +18,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 
 from .exam_builder import (
@@ -122,6 +122,40 @@ def build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--project-root", default=DEFAULT_PROJECT_ROOT)
     demo.add_argument("--work-subdir", default=DEFAULT_WORK_SUBDIR)
     demo.add_argument("-q", "--quiet", action="store_true")
+
+    coach_cmd = sub.add_parser("coach", help="write the three-level progressive hints for the library")
+    coach_cmd.add_argument(
+        "--answer-key",
+        default=None,
+        help="answer key to ground the hints in (optional; without it the hints use the base board)",
+    )
+    coach_cmd.add_argument("--board", default=DEFAULT_BASE_BOARD)
+    coach_cmd.add_argument("--out", default="output/coach")
+    coach_cmd.add_argument(
+        "--json", action="store_true", help="print the hint report as JSON instead of a table"
+    )
+
+    calibrate_cmd = sub.add_parser(
+        "calibrate", help="measure per-fault difficulty with virtual examinee models"
+    )
+    calibrate_cmd.add_argument(
+        "--answer-key",
+        action="append",
+        required=True,
+        help="answer key of a paper to calibrate (repeat for several papers)",
+    )
+    calibrate_cmd.add_argument(
+        "--models",
+        default=None,
+        help=(
+            "JSON model configs, or a path to one; omit to read the standard configuration from the "
+            "environment. No API key is ever written here — ModelConfig names the env var to read"
+        ),
+    )
+    calibrate_cmd.add_argument("--out", default="output/calibration")
+    calibrate_cmd.add_argument(
+        "--json", action="store_true", help="print the calibration report as JSON"
+    )
     return parser
 
 
@@ -254,6 +288,114 @@ def _cmd_demo(args: argparse.Namespace) -> int:
     return 0 if result["acceptance"]["all_conclusions_correct"] else 1
 
 
+def _cmd_coach(args: argparse.Namespace) -> int:
+    from .coach import build_all_hint_sets, hint_report
+
+    impacts: dict[str, Any] = {}
+    known_nets: list[str] = []
+    try:
+        from eda_core.cli import EdaCliClient
+        from eda_core.netlist import export_netlist_from_project
+
+        client = EdaCliClient.detect()
+        try:
+            board = export_netlist_from_project(client, args.board)
+        finally:
+            client.close_all_opened()
+        known_nets = sorted(board.nets)
+        for fault_id, injector in FAULT_REGISTRY.items():
+            try:
+                impacts[fault_id] = injector.impact(board)
+            except Exception:  # noqa: BLE001 - a fault may not apply to this board
+                impacts[fault_id] = {}
+    except Exception as exc:  # noqa: BLE001 - hints still work from the declared text alone
+        print(f"note: board netlist unavailable ({exc}); using declared fault text only", file=sys.stderr)
+
+    sets = build_all_hint_sets(impacts=impacts, known_nets=known_nets)
+    report = hint_report(sets)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "hints.json"
+    path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        for hint_set in sets:
+            print(f"\n{hint_set.fault_id}  (audit ok: {hint_set.ok})")
+            for hint in hint_set.hints:
+                print(f"  {hint.title}")
+                print(f"    {hint.text}")
+        print(
+            f"\n{report['levels_total']} level(s) across {len(sets)} fault(s); "
+            f"leaking: {report['faults_with_leaks'] or 'none'}"
+        )
+        print(f"hints : {path}")
+    return 0 if report["ok"] else 1
+
+
+def _cmd_calibrate(args: argparse.Namespace) -> int:
+
+    from .calibrate import build_calibration_cases, calibrate, write_calibration_report
+    from .grader import load_answer_key
+
+    try:
+        keys = [load_answer_key(path) for path in args.answer_key]
+        cases = build_calibration_cases(keys)
+        configs = _load_model_configs(args.models)
+        if not configs:
+            print(
+                "no model configurations given; pass --models with JSON configs "
+                "(no API key is read from this command, only the env var each config names)",
+                file=sys.stderr,
+            )
+            return 2
+        report = calibrate(cases, configs)
+    except Exception as exc:  # noqa: BLE001 - a CLI must report, not traceback
+        print(f"calibration failed: {exc}", file=sys.stderr)
+        return 1
+
+    json_path, md_path = write_calibration_report(report, args.out)
+    if args.json:
+        print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        for fault in report.faults:
+            print(
+                f"{fault.fault_id:<20} solve_rate={fault.solve_rate:5.1%} "
+                f"difficulty={fault.difficulty_index:.2f}"
+            )
+        print(f"\ncalibration : {json_path}")
+        print(f"table       : {md_path}")
+    return 0
+
+
+def _load_model_configs(source: str | None) -> list[Any]:
+    """Read model configurations from a JSON string or file, never from a hard-coded key."""
+    from eda_core.eval import ModelConfig
+
+    if not source:
+        return []
+    text = source
+    candidate = Path(source)
+    if candidate.exists():
+        text = candidate.read_text(encoding="utf-8")
+    payload = json.loads(text)
+    if isinstance(payload, Mapping):
+        payload = [payload]
+    configs = []
+    for item in payload:
+        configs.append(
+            ModelConfig(
+                provider=str(item["provider"]),
+                model=str(item["model"]),
+                base_url=str(item.get("base_url") or "https://api.example.invalid/v1"),
+                api_key_env=str(item.get("api_key_env") or "PFG_MODEL_API_KEY"),
+                temperature=float(item.get("temperature") or 0.0),
+            )
+        )
+    return configs
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entry point."""
     parser = build_parser()
@@ -271,6 +413,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "grade": _cmd_grade,
         "faults": _cmd_faults,
         "demo": _cmd_demo,
+        "coach": _cmd_coach,
+        "calibrate": _cmd_calibrate,
     }
     return handlers[args.command](args)
 
